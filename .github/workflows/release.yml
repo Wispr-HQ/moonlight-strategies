@@ -45,6 +45,8 @@ jobs:
 
   publish:
     needs: test
+    # Publish only from a pushed v* tag; manual runs test and build but never upload.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
