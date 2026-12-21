@@ -135,7 +135,8 @@ All local. The checker never connects to anything.
   returned on them are checked but not sent, as on Moonlight), a restart
   in the middle (module reloaded, `ctx.state` restored) and a refused order. The strategy
   runs in a separate process with a time limit.
-- Which contract version the file targets, judged by what it uses.
+- Which contract version the file targets, judged by what it uses. A file that can't be read
+  (not UTF-8 text, or a syntax error) is not judged.
 
 The checker checks the file format only. Moonlight is built to check the rules for a
 particular slot, account, broker or prop firm when the file is applied to a slot.

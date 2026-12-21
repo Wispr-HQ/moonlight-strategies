@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "moonlight-strategies"
-version = "0.2.1"
+version = "0.2.2"
 description = "Write a trading strategy that runs on Moonlight: the strategy interface, the canonical prompt, examples and a local checker (contract v0.2)."
 readme = "README.md"
 license = "MIT"

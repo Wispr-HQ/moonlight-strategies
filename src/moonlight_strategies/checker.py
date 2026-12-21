@@ -248,7 +248,10 @@ def format_report(report: Report, verbose_replay: bool = False) -> str:
     desc = ", ".join(f"{k} \"{v}\"" for k, v in (("NAME", report.name), ("SYMBOL", report.symbol),
                                                  ("TIMEFRAME", report.timeframe)) if v)
     out.append(f"File: {report.path}" + (f" ({desc})" if desc else ""))
-    if report.status == "passed":
+    if not report.static_checks_run:
+        # Not UTF-8 text or a syntax error: nothing was read, so no target can be judged.
+        out.append("Not judged: the file couldn't be read.")
+    elif report.status == "passed":
         out.append(f"Targets: Moonlight contract {CONTRACT_VERSION}, judged by what the file uses.")
     elif report.older_format:
         out.append("Targets: an older Moonlight format, judged by what the file uses.")

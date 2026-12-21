@@ -6,7 +6,7 @@ from moonlight_strategies.interface import CTX_FIELDS, Context
 
 def test_public_names_import():
     from moonlight_strategies import Bar, Cancel, Flatten, Order, Working  # noqa: F401
-    assert ms.__version__ == "0.2.1"
+    assert ms.__version__ == "0.2.2"
 
 
 def test_order_defaults_match_contract():

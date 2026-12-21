@@ -9,7 +9,7 @@ from ._examples import examples_dir
 from .interface import Bar, Cancel, Context, Flatten, Order, Working
 from .prompt import CONTRACT_VERSION, load_prompt
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 __all__ = ["Bar", "Cancel", "Context", "Flatten", "Order", "Working", "CONTRACT_VERSION", "load_prompt",
            "examples_dir", "__version__"]

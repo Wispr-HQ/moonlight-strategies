@@ -166,3 +166,35 @@ def test_static_failure_keeps_real_results_without_replay(write):
     assert block[0].startswith("[ok] ")  # the file check ran and passed
     assert sum(line.startswith("[not run] ") for line in block) == 1  # only the replay
     assert any(line.startswith("[problem] Imports") for line in block)
+
+
+NOT_JUDGED = "Not judged: the file couldn't be read."
+
+
+def _targets_lines(out):
+    return [line for line in out.splitlines() if line.startswith("Targets:")]
+
+
+def test_syntax_error_not_judged(write):
+    out = format_report(check_file(write(HEADER + "def on_bar(bar, ctx)\n    return None\n")))
+    assert NOT_JUDGED in out.splitlines()
+    assert _targets_lines(out) == []  # no Targets line, so none says "judged by what the file uses"
+
+
+def test_non_utf8_not_judged(tmp_path):
+    p = tmp_path / "strategy.py"
+    p.write_bytes(b'NAME = "\xff\xfe bad"\n')
+    out = format_report(check_file(p))
+    assert NOT_JUDGED in out.splitlines()
+    assert _targets_lines(out) == []  # no Targets line, so none says "judged by what the file uses"
+
+
+def test_readable_files_keep_targets_line(write):
+    out = format_report(check_file(write(VALID)))
+    assert _targets_lines(out) == ["Targets: Moonlight contract v0.2, judged by what the file uses."]
+    assert NOT_JUDGED not in out
+    src = HEADER + "\n" * 8 + "import sklearn\n" + VALID[len(HEADER):]
+    out = format_report(check_file(write(src, "bad.py")))
+    assert _targets_lines(out) == ["Targets: Moonlight contract v0.2, judged by what the file uses, with the "
+                                   "problems below."]
+    assert NOT_JUDGED not in out

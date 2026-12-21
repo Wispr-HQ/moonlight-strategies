@@ -7,6 +7,24 @@ kit 0.2.x targets contract v0.2. A contract change means a new kit release in th
 Before a release, `python scripts/check_prompt.py --contract <path to the contract>`
 compares the kit's prompt with the contract's prompt; if they differ, the release stops.
 
+## 0.2.2 (unreleased, local only)
+
+- Targets: **Moonlight strategy contract v0.2** (unchanged).
+- Prompt: unchanged. Prompt sha256 fingerprint:
+  `3ebd8fd924dea76208ff10b1228db77d18664a3530f621e6bbc30a7c4edec5e2`
+- Checker: when a file can't be read as UTF-8 text or has a Python syntax error, the report
+  no longer prints a "Targets: ..." line claiming the file was judged by what it uses. It
+  prints `Not judged: the file couldn't be read.` instead. Every other Targets line is
+  unchanged. A missing file or a folder is still reported as not checked, with no Targets line.
+- Release workflow (`.github/workflows/release.yml`): on a `v*` tag or a manual run, tests on
+  Python 3.11, 3.12 and 3.13, builds the sdist and wheel once (3.12), checks that the tag is
+  exactly `v` + the pyproject version (tag runs only) and that the built file names carry that
+  version, then publishes to PyPI with trusted publishing (OIDC, `pypi` environment). No
+  tokens or secrets.
+- CI workflow (`.github/workflows/ci.yml`): on pushes to `master`, pull requests and manual
+  runs, tests on Python 3.11, 3.12 and 3.13; on 3.12 it also builds and checks that the wheel
+  contains `moonlight_strategies/examples/`.
+
 ## 0.2.1 (unreleased, local only)
 
 - Targets: **Moonlight strategy contract v0.2** (unchanged).
