@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[test,replay]"
+      - name: Test
+        run: pytest -q
+      # On one version, build and check the examples are packaged in the wheel.
+      - name: Build and check wheel contents
+        if: matrix.python-version == '3.12'
+        run: |
+          python -m pip install build
+          python -m build
+          python -m zipfile -l dist/*.whl | tee wheel-contents.txt
+          if ! grep -q "moonlight_strategies/examples/" wheel-contents.txt; then
+            echo "The wheel does not contain moonlight_strategies/examples/" >&2
+            exit 1
+          fi

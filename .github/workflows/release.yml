@@ -1,0 +1,100 @@
+name: Release
+
+# Runs on a version tag (v*) or by hand. Publishing uses PyPI trusted publishing (OIDC):
+# no API tokens or secrets are stored or used anywhere in this workflow.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[test,replay]"
+      - name: Test
+        run: pytest -q
+      # Build the sdist and wheel once, on a single Python version.
+      - name: Build
+        if: matrix.python-version == '3.12'
+        run: |
+          python -m pip install build
+          python -m build
+      - name: Upload dist
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write  # OIDC token for trusted publishing
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Download dist
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: dist
+          path: dist/
+      # The tag must be exactly "v" + the pyproject version; built files must carry that version.
+      - name: Check tag and version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import os, sys, tomllib
+          from pathlib import Path
+
+          with open("pyproject.toml", "rb") as f:
+              version = tomllib.load(f)["project"]["version"]
+          print(f"pyproject version: {version}")
+
+          ref_type = os.environ.get("REF_TYPE", "")
+          ref_name = os.environ.get("REF_NAME", "")
+          if ref_type == "tag":
+              expected = f"v{version}"
+              if ref_name != expected:
+                  sys.exit(f"Tag {ref_name!r} does not match the pyproject version: expected tag {expected!r}.")
+              print(f"Tag {ref_name} matches the pyproject version.")
+          else:
+              print(f"Manual run (not a tag): skipping the tag check. Publishing version {version}.")
+
+          files = sorted(p.name for p in Path("dist").iterdir() if p.is_file())
+          print("Built files:", ", ".join(files) or "(none)")
+          sdists = [n for n in files if n.endswith(".tar.gz")]
+          wheels = [n for n in files if n.endswith(".whl")]
+          if not sdists or not wheels:
+              sys.exit("dist/ must contain both an sdist (.tar.gz) and a wheel (.whl).")
+          wrong = [n for n in sdists + wheels if f"-{version}-" not in n and not n.endswith(f"-{version}.tar.gz")]
+          if wrong:
+              sys.exit(f"Built files don't carry version {version}: {', '.join(wrong)}")
+          print(f"All built files carry version {version}.")
+          PY
+      # Trusted publishing via OIDC: no password or token.
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@v1.14.3
