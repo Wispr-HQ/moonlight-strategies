@@ -1,4 +1,4 @@
-"""Command line: moonlight-strategies check | replay | prompt | bars.
+"""Command line: moonlight-strategies check | replay | prompt | bars | examples.
 
 Everything runs on this computer. No network calls.
 """
@@ -10,6 +10,7 @@ import json
 import sys
 
 from . import __version__
+from ._examples import copy_examples, example_files
 from .checker import DEFAULT_TIMEOUT, EXIT_NOT_CHECKED, check_file, format_replay, format_report
 from .prompt import CONTRACT_VERSION, fingerprint, load_prompt
 from .sample_bars import generate, to_csv
@@ -40,6 +41,10 @@ def _parser() -> argparse.ArgumentParser:
     b = sub.add_parser("bars", help="print the synthetic sample bars as CSV")
     b.add_argument("--symbol", default="MNQ")
     b.add_argument("--timeframe", default="1m")
+
+    e = sub.add_parser("examples", help="list the example strategy files, or copy them to a folder")
+    e.add_argument("--out", metavar="DIR", help="copy the example files into DIR")
+    e.add_argument("--force", action="store_true", help="with --out, overwrite files that already exist")
     return p
 
 
@@ -51,6 +56,17 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "bars":
         sys.stdout.write(to_csv(generate(args.symbol, args.timeframe)))
+        return 0
+    if args.command == "examples":
+        if not args.out:
+            sys.stdout.write("".join(f"{path}\n" for path in example_files()))
+            return 0
+        written, existing = copy_examples(args.out, force=args.force)
+        if existing:
+            sys.stdout.write("Nothing copied. These files already exist (use --force to overwrite them):\n"
+                             + "".join(f"  {path}\n" for path in existing))
+            return EXIT_NOT_CHECKED
+        sys.stdout.write("".join(f"{path}\n" for path in written))
         return 0
     if args.command == "replay":
         report = check_file(args.file, timeout=args.timeout)

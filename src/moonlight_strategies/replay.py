@@ -5,10 +5,12 @@ Simulated fills, for checking the file only. Not a market result.
 The replay exists to find files that crash or return things Moonlight can't use. It
 computes no profit or loss, no balance changes and no equity curve, on purpose.
 
-What it simulates (assumptions of this checker, not promises about Moonlight's engine):
+What it simulates (assumptions of this checker, not promises about Moonlight's engine,
+except where marked confirmed):
 
 - on_start(ctx), then warm-up bars, then live bars. Actions returned on warm-up bars are
-  checked but not sent.
+  checked but not sent (confirmed by Moonlight: it runs a strategy on warm-up bars, but
+  none of the orders or other actions it returns on warm-up bars are sent).
 - Market orders fill at the next bar's open. Limit and stop orders fill when a later bar
   trades through their price. Orders rest at the broker across a restart.
 - Broker brackets: when an order with stop_loss_ticks / take_profit_ticks fills, a stop

@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "moonlight-strategies"
-version = "0.2.0"
+version = "0.2.1"
 description = "Write a trading strategy that runs on Moonlight: the strategy interface, the canonical prompt, examples and a local checker (contract v0.2)."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-authors = [{ name = "Moonlight" }]
+authors = [{ name = "Moonlight Software LLC" }]
 keywords = ["trading", "futures", "strategy", "moonlight", "ai", "checker"]
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -30,6 +30,10 @@ moonlight-strategies = "moonlight_strategies.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/moonlight_strategies"]
+
+# One source copy of the examples: the repo's examples/ folder, shipped in the wheel as package data.
+[tool.hatch.build.targets.wheel.force-include]
+"examples" = "moonlight_strategies/examples"
 
 [tool.hatch.build.targets.sdist]
 include = ["src", "examples", "docs", "tests", "scripts", "README.md", "CHANGELOG.md", "LICENSE", "llms.txt"]

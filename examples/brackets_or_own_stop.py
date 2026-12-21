@@ -71,5 +71,6 @@ def own_exit(bar, ctx):
 
 
 # Where this loses money: in choppy, range-bound sessions most breakouts fail and come
-# back, so the stop is hit often. Without broker brackets the stop is only checked when a
-# bar closes and the exit is a market order, so gaps and fast moves fill well past it.
+# back, so the stop is hit often. Without broker brackets the strategy looks at each closed
+# bar's low and high, so a stop touched inside the bar is seen, but not until the bar
+# closes, and the exit is a market order, so gaps and fast moves can fill well past it.

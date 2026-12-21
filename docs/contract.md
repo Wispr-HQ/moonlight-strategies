@@ -10,8 +10,8 @@ says the same thing in the words a trader pastes into their AI.
 **Your strategy is a single Python file. It decides WHAT and WHEN. Moonlight decides HOW
 MUCH and WHETHER.**
 
-Moonlight emits prompts and accepts files. It never writes or edits strategy logic. The
-trading idea comes from the trader and their AI.
+Moonlight is built to emit prompts and accept files. It never writes or edits strategy
+logic. The trading idea comes from the trader and their AI.
 
 ## The file
 
@@ -99,6 +99,9 @@ return Order("BUY", 1, reason="...")   # manage the stop in-strategy
 - `on_bar` is called once per closed bar, never concurrently with itself.
 - Warm-up bars are delivered on startup, so a 21-bar average is ready immediately rather
   than 21 bars later.
+- Moonlight runs a strategy on warm-up bars, but none of the orders it returns on warm-up
+  bars are sent. The same goes for `Flatten` and `Cancel`: nothing returned on a warm-up bar
+  reaches the broker. Only actions returned on live bars are sent.
 - The file is never modified and never leaves the trader's computer.
 - If an order is refused, the journal names the rule and the reason.
 
@@ -122,22 +125,28 @@ return Order("BUY", 1, reason="...")   # manage the stop in-strategy
 - A strategy applied to another slot is a **copy**: a separate file, labelled as a copy,
   expected to need per-slot changes (symbol, timeframe, account rules), and checked again
   for that slot. Copies share no code and no state.
-- When the trader applies a strategy to a slot, Moonlight writes a prompt describing that
-  slot; the trader gives it to their AI; the adapted copy comes back and is checked for
-  that slot. Moonlight never touches the logic.
+- When the trader applies a strategy to a slot, Moonlight is built to write a prompt
+  describing that slot; the trader gives it to their AI; the adapted copy comes back and is
+  checked for that slot. Moonlight never touches the logic.
 
 ## How a file is checked
 
-Moonlight checks the file format (the same checks as this kit's `moonlight-strategies check`)
-and then, when the file is applied to a slot, what can't adapt: is SYMBOL tradeable on that
-account, is TIMEFRAME available, does the firm permit automation on that account type, and
-do the firm's standing rules conflict with what the strategy does. The per-slot part is not
-in this kit.
+Moonlight is built to check the file format (the same checks as this kit's
+`moonlight-strategies check`) and then, when the file is applied to a slot, what can't
+adapt: is SYMBOL tradeable on that account, is TIMEFRAME available, does the firm permit
+automation on that account type, and do the firm's standing rules conflict with what the
+strategy does. The per-slot part is not in this kit.
 
 A file written to an older Moonlight format (for example a `Strategy` class, `on_bar_close`,
 `MarketOrder`, or `stop_loss=` without `_ticks`) gets: "This strategy was written for an
 older Moonlight format. Copy this prompt to your AI to update it." The contract has no
 version label inside the strategy file; a file is judged by what it uses.
+
+## Confirmed by Moonlight
+
+- Warm-up bars: Moonlight runs a strategy on warm-up bars, but none of the orders (or other
+  actions) it returns on warm-up bars are sent. The replay does the same: it checks actions
+  returned on warm-up bars and does not send them.
 
 ## Where this kit had to choose (not stated by the contract)
 
@@ -149,8 +158,7 @@ against Moonlight's runtime:
 - `ctx.flat_by` is a timezone-aware exchange-local datetime for the current trading day
   (so `ctx.local_time >= ctx.flat_by` and `ctx.flat_by - ctx.local_time` both work).
 - Order: `on_start(ctx)`, then warm-up bars through `on_bar`, then live bars. The contract
-  gives a strategy no way to tell a warm-up bar from a live one; the replay checks actions
-  returned on warm-up bars but does not send them.
+  gives a strategy no way to tell a warm-up bar from a live one.
 - Bracket legs appear in `ctx.working` with the parent order's tag.
 - `ctx.new_session` is true on the first bar of each session in the sample, and is not
   set again by a restart.

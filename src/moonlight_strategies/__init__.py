@@ -5,10 +5,11 @@ local checker. No credentials, no broker or firm connections, no order routing, 
 data, and nothing here talks to Moonlight's cloud.
 """
 
+from ._examples import examples_dir
 from .interface import Bar, Cancel, Context, Flatten, Order, Working
 from .prompt import CONTRACT_VERSION, load_prompt
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = ["Bar", "Cancel", "Context", "Flatten", "Order", "Working", "CONTRACT_VERSION", "load_prompt",
-           "__version__"]
+           "examples_dir", "__version__"]

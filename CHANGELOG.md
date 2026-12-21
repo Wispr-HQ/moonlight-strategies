@@ -7,6 +7,36 @@ kit 0.2.x targets contract v0.2. A contract change means a new kit release in th
 Before a release, `python scripts/check_prompt.py --contract <path to the contract>`
 compares the kit's prompt with the contract's prompt; if they differ, the release stops.
 
+## 0.2.1 (unreleased, local only)
+
+- Targets: **Moonlight strategy contract v0.2** (unchanged).
+- Prompt: unchanged. Prompt sha256 fingerprint:
+  `3ebd8fd924dea76208ff10b1228db77d18664a3530f621e6bbc30a7c4edec5e2`
+- The wheel now includes the five example strategies as package data under
+  `moonlight_strategies/examples/`, built from the repo's `examples/` folder (one source copy).
+  New: `moonlight_strategies.examples_dir()` and `moonlight-strategies examples` (lists the
+  example file paths; `--out DIR` copies them into a folder and never overwrites existing files
+  unless `--force` is given).
+- Warm-up bars, now confirmed by Moonlight: Moonlight runs a strategy on warm-up bars, but none
+  of the orders (or other actions) it returns on warm-up bars are sent. The replay already
+  behaved this way; a test now covers `Order`, `Cancel` and `Flatten` returned on warm-up bars.
+  `docs/contract.md` and the README say so, and the contract page no longer lists it as an
+  unconfirmed choice of this kit.
+- License holder: Moonlight Software LLC (LICENSE and the package authors).
+- Checker: when a file can't be read as UTF-8 text or has a Python syntax error, only the
+  file check runs. The "Checked:" list now marks every later check `[not run]` instead of
+  `[ok]`. Checks that ran keep their real result; a passing file's report is unchanged. The
+  `--json` output has no per-check list and is unchanged.
+- `examples/brackets_or_own_stop.py`: the closing comment now matches the code. Without
+  broker brackets the strategy looks at each closed bar's low and high, so a stop touched
+  inside the bar is seen, but not until the bar closes. The exit is a market order, so gaps
+  and fast moves can fill well past the stop. No logic changed. The packaged copy is built
+  from this same file.
+- Wording: Moonlight hasn't launched, so README.md, llms.txt and docs/contract.md now say
+  what Moonlight "is built to" do instead of describing it as a running product. The README
+  no longer says "with a couple of clicks". The canonical prompt and the checker's messages
+  are unchanged.
+
 ## 0.2.0 (unreleased, local only)
 
 - Targets: **Moonlight strategy contract v0.2**.

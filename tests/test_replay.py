@@ -48,6 +48,33 @@ def test_warmup_bars_delivered_and_their_actions_not_sent(write):
     assert events(r, 0, "order")[0]["ts"] == first_live
 
 
+def test_no_action_returned_on_warmup_bars_is_sent(write):
+    # Moonlight runs a strategy on warm-up bars, but none of the orders (or other actions) it
+    # returns on warm-up bars are sent. This file returns actions only on the first warm-up bars.
+    first_live = generate("MNQ", "1m")[60].bar.ts
+    src = strategy(f'''
+        import datetime
+
+        FIRST_LIVE = datetime.datetime.fromisoformat("{first_live.isoformat()}")
+
+        def on_bar(bar, ctx):
+            if bar.ts < FIRST_LIVE:
+                return [Order("BUY", 1, tag="w", reason="Warm-up order, for the test"),
+                        Order("SELL", 1, type="limit", price=bar.close + 10, tag="w2",
+                              reason="Warm-up limit, for the test"),
+                        Cancel("w2"),
+                        Flatten(reason="Warm-up flatten, for the test")]
+            return None
+    ''')
+    r = check_file(write(src))
+    for run in r.replay["runs"]:
+        c = run["counts"]
+        assert c["warmup_bars"] == 120
+        assert c["returned_in_warmup"] == 60 * 4
+        assert (c["orders_sent"], c["cancels"], c["flattens"], c["fills"]) == (0, 0, 0, 0)
+        assert not [e for e in run["events"] if e["kind"] in ("order", "fill", "cancel", "flatten", "refusal")]
+
+
 def test_restart_restores_state_and_resets_module_variables(write):
     src = strategy('''
         seen = []

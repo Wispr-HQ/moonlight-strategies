@@ -121,6 +121,7 @@ class StaticResult:
     uses_numpy: bool = False
     uses_pandas: bool = False
     older_format: bool = False
+    parsed: bool = False  # True once the source parsed and the static checks ran
 
     def add(self, check: str, message: str, paste: str, line: int | None = None, *,
             warning: bool = False, older: bool = False) -> None:
@@ -176,6 +177,7 @@ def check_source(src: str, filename: str = "strategy.py") -> StaticResult:
               "the whole file again.", line)
         r.can_replay = False
         return r
+    r.parsed = True
     _Checker(src, tree, r).run()
     return r
 

@@ -38,6 +38,8 @@ class Report:
     replay: dict | None = None
     replay_note: str = ""
     not_checked_reason: str = ""
+    # False when the file couldn't be read or parsed, so only the file check ran.
+    static_checks_run: bool = field(default=False, repr=False)
 
     @property
     def failures(self) -> list[Problem]:
@@ -53,6 +55,7 @@ class Report:
 
     def to_dict(self) -> dict:
         d = asdict(self)
+        d.pop("static_checks_run", None)
         d["problems"] = [p.to_dict() for p in self.problems]
         d["exit_code"] = self.exit_code
         d["contract_version"] = CONTRACT_VERSION
@@ -86,6 +89,7 @@ def check_file(path: str | os.PathLike, timeout: float = DEFAULT_TIMEOUT, replay
     report.problems.extend(st.problems)
     report.name, report.symbol, report.timeframe = st.name, st.symbol, st.timeframe
     report.older_format = st.older_format
+    report.static_checks_run = st.parsed
     if not replay:
         report.replay_note = "Replay skipped (--no-replay)."
     elif not st.can_replay:
@@ -211,6 +215,24 @@ def older_format_prompt() -> str:
             "whole file.\n\n" + load_prompt() + "\nHere is the strategy to update:\n<paste the strategy file here>\n")
 
 
+def check_marks(report: Report) -> dict[str, str]:
+    """Each check's result: "ok", "problem" or "not run".
+
+    The replay is "not run" when no replay result exists. When the file couldn't be read or
+    parsed, only the file check ran; every other check is "not run".
+    """
+    failed_checks = {p.check for p in report.failures}
+    marks = {}
+    for cid, _ in M.CHECKS:
+        if cid == "replay" and report.replay is None:
+            marks[cid] = "not run"
+        elif cid != "file" and not report.static_checks_run:
+            marks[cid] = "not run"
+        else:
+            marks[cid] = "problem" if cid in failed_checks else "ok"
+    return marks
+
+
 def format_report(report: Report, verbose_replay: bool = False) -> str:
     out: list[str] = []
     if report.status == "not_checked":
@@ -247,14 +269,10 @@ def format_report(report: Report, verbose_replay: bool = False) -> str:
             out += ["", "Prompt for your AI (copy everything between the lines):", "-" * 60,
                     older_format_prompt().rstrip("\n"), "-" * 60]
         out.append("")
-    failed_checks = {p.check for p in report.failures}
+    marks = check_marks(report)
     out.append("Checked:")
     for cid, text in M.CHECKS:
-        if cid == "replay" and report.replay is None:
-            mark = "not run"
-        else:
-            mark = "problem" if cid in failed_checks else "ok"
-        out.append(_wrap(f"[{mark}] {text}", "  ", "       "))
+        out.append(_wrap(f"[{marks[cid]}] {text}", "  ", "       "))
     out.append("")
     if report.warnings:
         out.append(f"Warnings ({len(report.warnings)}), the file can still run:")
