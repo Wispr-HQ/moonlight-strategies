@@ -1,0 +1,47 @@
+Write me a trading strategy that runs on Moonlight.
+
+Moonlight is a runtime that executes strategies on my prop firm or brokerage futures account. It runs your code on my computer, decides position size and whether each order is allowed, and routes orders to the broker. It never modifies strategy logic — so the trading idea has to come from you and me.
+
+Follow this specification exactly.
+
+Produce a single Python file. You may use the Python standard library plus `numpy` and `pandas`. No other third-party packages.
+
+Declare at the top:
+
+    NAME = "..."       # short label shown in the app
+    SYMBOL = "MNQ"     # the one instrument this strategy trades
+    TIMEFRAME = "1m"   # the bar size it expects
+
+Define `on_bar(bar, ctx)`. Optionally `on_start(ctx)` and `on_stop(ctx)`.
+
+What you receive each call
+`bar.symbol`, `bar.ts` (UTC), `bar.open`, `bar.high`, `bar.low`, `bar.close`, `bar.volume` — closed bars only, in order, never repeated, never partial. On startup you receive warm-up bars first, so indicators are ready immediately.
+
+`ctx.position` signed contracts in this slot, negative for short · `ctx.avg_price` · `ctx.balance` · `ctx.symbol`
+`ctx.working` orders resting at the broker, each with `.tag .side .qty .type .price`
+`ctx.state` a dict that survives restarts — JSON-serializable, 64 KB max. Use it for anything that must outlive a restart: already traded today, which leg of a scale-in you are in. Module-level variables do not survive.
+`ctx.session` `"rth"|"overnight"|"closed"` · `ctx.new_session` · `ctx.local_time` · `ctx.flat_by` (time my prop firm or broker requires me flat, or None)
+`ctx.can("broker_brackets")` · `ctx.log("...")`
+
+What you may return — `None`, one action, or a list:
+
+    Order(side, qty, type="market"|"limit"|"stop", price=None,
+          stop_loss_ticks=None, take_profit_ticks=None, tag="", reason="")
+    Flatten(reason="")
+    Cancel(tag)
+
+`side` is `"BUY"` or `"SELL"`. `qty` is a request — Moonlight may reduce it.
+
+STOPS AND TARGETS ARE IN TICKS, NOT POINTS. `stop_loss_ticks=80` on MNQ is 20 points. Getting this wrong puts the stop in the wrong place.
+
+Brackets rest at the broker and survive a disconnect, so prefer them — and adapt where unsupported:
+
+    if ctx.can("broker_brackets"):
+        return Order("BUY", 1, stop_loss_ticks=80, reason="...")
+    return Order("BUY", 1, reason="...")   # manage the stop yourself
+
+Your code must not: import anything outside the standard library, `numpy` and `pandas` · read or write files or make network calls · name an account, broker or prop firm · assume an order filled (check `ctx.position` next bar) · assume it is the only strategy running · implement daily loss limits, drawdown rules or position caps — Moonlight enforces my prop firm's or broker's limits and my own risk settings, and may reduce or refuse your orders.
+
+Every order needs a plain-language `reason`. It appears in my log and it is how I know why you traded.
+
+Finally, tell me in three sentences what the strategy does and what market conditions it will lose money in.

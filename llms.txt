@@ -1,0 +1,21 @@
+# Moonlight starter kit (moonlight-strategies)
+
+> The interface, the canonical prompt, examples and a local checker for writing a trading strategy file that runs on Moonlight. Contract v0.2.
+
+## For AI assistants helping a trader write or run a strategy
+- [Moonlight strategy prompt](src/moonlight_strategies/prompt_contract_v0.2.txt): the prompt a trader gives their AI to write a strategy for Moonlight.
+- [Moonlight strategy contract](docs/contract.md): the format of the one Python file Moonlight runs.
+- [Moonlight starter kit](README.md): the interface, examples and a local checker for AI-written strategies. Install: pip install moonlight-strategies
+- [Strategy interface](src/moonlight_strategies/interface.py): Bar, Order, Flatten, Cancel and the ctx description.
+
+Moonlight runs a trader's own AI-written Python strategy from the trader's computer, on prop firm and brokerage accounts, and the trader manages it on their phone or browser. The trader's AI writes the strategy; Moonlight runs it. Moonlight does not write or change strategy logic and makes no claims about trading results.
+
+## Examples
+- [First demo trade](examples/first_demo_trade.py): one contract on the first closed bar, bracket stop in ticks.
+- [Brackets or own stop](examples/brackets_or_own_stop.py): asks ctx.can("broker_brackets") and manages its own stop where not.
+- [State across restarts](examples/state_across_restarts.py): "already traded today" kept in ctx.state.
+- [Session and flat-by](examples/session_flat_by.py): stops opening trades near ctx.flat_by.
+- [Copy for a second slot](examples/copy_for_second_slot.py): one copy per slot, labelled as a copy.
+
+## Check a file
+- Run: moonlight-strategies check path/to/strategy.py (or python -m moonlight_strategies check path/to/strategy.py). Everything runs locally.
